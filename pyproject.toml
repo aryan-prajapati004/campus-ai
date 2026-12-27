@@ -1,0 +1,12 @@
+[project]
+name = "campus-ai"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.4.6",
+    "ollama>=0.6.5",
+    "psutil>=7.2.2",
+    "pypdf>=7.4.2",
+    "rank-bm25>=0.2.2",
+    "streamlit>=1.69.0",
+]
