@@ -61,14 +61,14 @@ uv run python eval/run_eval.py                 # writes eval/results_hybrid.csv
 | --- | --- | --- |
 | Overall accuracy (`n=25`)* | **15.5 / 25 (62.0%)** | **14.5 / 25 (58.0%)** |
 | Easy / Hard / Unanswerable* | 70.0% / 45.0% / 80.0% | 65.0% / 40.0% / 80.0% |
-| Made-up rate (`n=25`)* | **8 / 25 (32.0%)** | **8 / 25 (32.0%)** |
+| Made-up rate (`n=25`)* | **7 / 25 (28.0%)** | **8 / 25 (32.0%)** |
 | Expected-page in top 4 (`n=20` answerable) | 10 / 20 (50.0%) | **12 / 20 (60.0%)** |
-| Average response time | **8.72 s** | 13.42 s |
-| Peak memory (Python RSS + Ollama `ps`) | **2169.4 MiB** (`71.9` + `2097.5`) | 2172.9 MiB (`75.4` + `2097.5`) |
+| Average response time | 14.36 s | **13.52 s** |
+| Peak memory (Python RSS + Ollama `ps`) | **2169.5 MiB** (`72.0` + `2097.5`) | 2171.1 MiB (`73.6` + `2097.5`) |
 
-*\*`score` and `made_up` in the committed CSVs were AI-graded on request and are noted for human spot-checking in [eval/summary.md](eval/summary.md).*
+*\*`score` and `made_up` in the committed CSVs were AI-graded on request and are noted for human spot-checking in [eval/summary.md](eval/summary.md). CPU latency varies across runs (an earlier vector run averaged `8.72 s` vs. `14.36 s` on the latest run).*
 
-Hybrid retrieval raised expected-page recall on `hard` questions (4/10 → 6/10; overall 50% → 60%), while overall answer accuracy dipped slightly and latency increased because most remaining errors stem from PDF table flattening and Qwen3 1.7B reasoning limits rather than retrieval alone.
+Hybrid retrieval raised expected-page recall on `hard` questions (4/10 → 6/10; overall 50% → 60%), while overall answer accuracy dipped slightly because most remaining errors stem from PDF table flattening and Qwen3 1.7B reasoning limits rather than retrieval alone.
 
 ## Files
 - `ingest.py` — PDF extraction, header cleanup, chunking, embedding → `data/index.json`

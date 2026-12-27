@@ -13,8 +13,8 @@
 ## What Worked & Key Findings
 - **Local RAG pipeline built end-to-end:** 157-page AICTE AI&DS PDF ingested into 244 chunks (`data/index.json`), queried via vector search and hybrid BM25 + RRF (`k=60`), exposed in both CLI and Streamlit (`app.py`).
 - **Evaluation (`n=25`, Ubuntu i5-1335U, 16 GB RAM, CPU only):**
-  - *Vector only:* `15.5/25 (62.0%)` accuracy, `8/25 (32.0%)` made-up, `10/20 (50.0%)` expected-page hit, `8.72s` avg, `2169.4 MiB` combined peak.
-  - *Hybrid (BM25 + RRF):* `14.5/25 (58.0%)` accuracy, `8/25 (32.0%)` made-up, `12/20 (60.0%)` expected-page hit, `13.42s` avg, `2172.9 MiB` combined peak.
+  - *Vector only:* `15.5/25 (62.0%)` accuracy, `7/25 (28.0%)` made-up, `10/20 (50.0%)` expected-page hit, `14.36s` avg (`8.72s` on earlier run), `2169.5 MiB` combined peak.
+  - *Hybrid (BM25 + RRF):* `14.5/25 (58.0%)` accuracy, `8/25 (32.0%)` made-up, `12/20 (60.0%)` expected-page hit, `13.52s` avg, `2171.1 MiB` combined peak.
   - *(Grades in both CSVs were AI-graded on request and flagged for human spot-check in `eval/summary.md`.)*
 - **Main insight:** Hybrid retrieval boosted `hard`-question page recall (`4/10` → `6/10`), but accuracy slightly dipped because the biggest errors came from **flattened PDF tables** (`Q24`), **missing definition chunks** (`Q4`), and **1.7B model reasoning/refusal limits** (`Q6`, `Q23`, `Q25`).
 - **University targeting (`university/universities.csv`):** Scored 25 non-partner private Indian universities using the `Need 40 + Ability to buy 30 + Readiness 30` rubric (calibrated toward NAAC A+/A++ campuses), excluding all 8 Coding Pro partners and flagging undisclosed/unverified fields as `NA = 0` with `data_completeness`.

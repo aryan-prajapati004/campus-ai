@@ -16,20 +16,23 @@ Same setup across both runs: `qwen-local` (Qwen3 1.7B Q4_K_M), `nomic-embed-text
 | Easy accuracy (`n=10`) | 7.0 / 10 (70.0%) | 6.5 / 10 (65.0%) | -5.0 pp |
 | Hard accuracy (`n=10`) | 4.5 / 10 (45.0%) | 4.0 / 10 (40.0%) | -5.0 pp |
 | Unanswerable accuracy (`n=5`) | 4.0 / 5 (80.0%) | 4.0 / 5 (80.0%) | 0.0 pp |
-| **Made-up rate** (`n=25`) | **8 / 25 (32.0%)** | **8 / 25 (32.0%)** | 0.0 pp |
+| **Made-up rate** (`n=25`) | **7 / 25 (28.0%)** | **8 / 25 (32.0%)** | +4.0 pp |
 | Made-up — Easy (`n=10`) | 2 / 10 (20.0%) | 2 / 10 (20.0%) | 0.0 pp |
-| Made-up — Hard (`n=10`) | 5 / 10 (50.0%) | 5 / 10 (50.0%) | 0.0 pp |
+| Made-up — Hard (`n=10`) | 4 / 10 (40.0%) | 5 / 10 (50.0%) | +10.0 pp |
 | Made-up — Unanswerable (`n=5`) | 1 / 5 (20.0%) | 1 / 5 (20.0%) | 0.0 pp |
 | Expected-page in top 4 (`n=20` answerable)* | 10 / 20 (50.0%) | 12 / 20 (60.0%) | +10.0 pp |
-| **Average response time** | **8.72 s** | **13.42 s** | +4.70 s (+53.9%) |
-| Peak memory — Python RSS | 71.9 MiB | 75.4 MiB | +3.5 MiB |
+| **Average response time** | **14.36 s** | **13.52 s** | -0.84 s (-5.8%) |
+| Peak memory — Python RSS | 72.0 MiB | 73.6 MiB | +1.6 MiB |
 | Peak memory — Ollama `ps` | 2097.5 MiB | 2097.5 MiB | 0.0 MiB |
-| **Peak memory — combined** | **2169.4 MiB** | **2172.9 MiB** | +3.5 MiB |
+| **Peak memory — combined** | **2169.5 MiB** | **2171.1 MiB** | +1.6 MiB |
 
 *\*Expected-page hit rate checks the literal `expected_page` listed in `questions.json` against `retrieved_pages`. Hybrid flipped Q19 (`p.54`) and Q21 (`p.153`) from miss to hit, but Q7 (`p.6`) and Q14 (`p.8`) point to blank pages in the PDF (their actual text is on `p.5`/`p.7` and `p.9`), and Q12 (`p.17`)/Q22 (`p.18`) were answered accurately from syllabus pages `p.80`/`p.93`.*
 
+### Re-run Consistency Note
+Both runs are fresh back-to-back executions of `eval/run_eval.py`. Retrieval was **25/25 identical** across runs, while `qwen-local` on CPU showed slight nondeterminism even at `temperature=0` (e.g., Vector `Q16` changed from `3-3-3` to `3-0-3`, reducing Vector made-up rate from `8/25` to `7/25`). CPU response time also varied across runs (an earlier Vector run averaged `8.72 s` vs. `14.36 s` here; Hybrid stayed near `13.42 s`–`13.52 s`).
+
 ### Key Takeaway
-Hybrid retrieval (BM25 + RRF) **improved expected-page recall on `hard` questions** (4/10 → 6/10; overall 10/20 → 12/20) and changed retrieved pages on 23/25 queries, yet **overall answer accuracy dipped slightly (62.0% → 58.0%)** while average latency rose from **8.72s to 13.42s** (note: `BM25Okapi` is currently rebuilt per query in `rag.py` and the retrieved context tokens pushed generation time up). Most remaining failures are caused by **flattened PDF table text** and **Qwen3 1.7B reasoning/refusal limits**, not pure retrieval misses.
+Hybrid retrieval (BM25 + RRF) **improved expected-page recall on `hard` questions** (4/10 → 6/10; overall 10/20 → 12/20) and changed retrieved pages on 23/25 queries, yet **overall answer accuracy dipped slightly (62.0% → 58.0%)** while peak memory stayed virtually flat (`2169.5` vs `2171.1 MiB`). Most remaining failures are caused by **flattened PDF table text** and **Qwen3 1.7B reasoning/refusal limits**, not pure retrieval misses.
 
 ---
 
