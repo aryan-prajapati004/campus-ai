@@ -93,10 +93,11 @@ def ask(
     model: str = DEFAULT_MODEL,
     index_path: Path = INDEX_PATH,
     hybrid: bool = True,
+    top_k: int = TOP_K,
 ) -> dict:
     records, vectors = load_index(index_path)
     start = time.perf_counter()
-    passages = retrieve(question, records, vectors, hybrid=hybrid)
+    passages = retrieve(question, records, vectors, top_k=top_k, hybrid=hybrid)
     context = "\n\n".join(f"[Page {p['page']}]\n{p['text']}" for p in passages)
 
     try:

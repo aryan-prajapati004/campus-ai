@@ -1,0 +1,29 @@
+id,level,question,expected_answer,expected_page,model_answer,retrieved_pages,response_time,score,made_up
+1,easy,What is the total number of credits for the programme?,163,15,The total number of credits proposed for the four-year B. Tech/B.E. in Computer Science and Engineering (Artificial Intelligence and Data Science) programme is 163 credits.,"15, 19, 18, 20",4.66,1,0
+2,unanswerable,What is the hostel fee?,Not found,,Not found in the provided document.,"110, 153, 108, 147",14.51,1,0
+3,easy,How many Humanities and Social Science courses are there?,6,16,There are 6 Humanities and Social Science courses. [Page 16],"15, 72, 16, 68",20.99,1,0
+4,easy,What does EEC stand for?,Employment Enhancement Courses (Project/Summer Internship/Seminar),16,EEC stands for Elective Courses in Engineering. [Page 19],"19, 99, 122, 110",17.41,0,1
+5,hard,Which semester has the highest total credits?,Semester III (27.5 credits),25,Not found in the provided document.,"15, 87, 119, 73",2.15,0,0
+6,hard,"If a student scores 48% in internal assessment and 38% in the end semester exam for a theory course, do they pass?",No. A student must obtain at least 40% marks individually in both internal assessment and end semester exams to pass.,21,Not found in the provided document.,"21, 72, 55, 15",25.49,0,0
+7,easy,Who is the Chairman of AICTE mentioned in the Message?,Prof. Anil D. Sahasrabudhe,6,[Page 5],"5, 7, 7, 5",22.04,0,0
+8,unanswerable,What is the tuition fee per semester for the B.Tech AI&DS programme?,Not found,,Not found in the provided document.,"3, 1, 5, 7",14.07,1,0
+9,hard,What is the combined recommended duration in hours for SIP Module 1 (Universal Human Values I) and SIP Module 2 (Physical Health and Related Activities)?,73 hours (22 hours for Module 1 + 51 hours for Module 2),150,The combined recommended duration in hours for SIP Module 1 (Universal Human Values I) and SIP Module 2 (Physical Health and Related Activities) is 73 hours. [Page 150] [Page 151],"150, 151, 151, 152",27.02,1,0
+10,easy,What is the duration of the mandatory Student Induction Program?,Three weeks,20,The mandatory Student Induction Program (SIP) is a 3-week program. [Page 147],"147, 5, 20, 25",27.96,1,0
+11,hard,Which course in Semester III has the highest number of weekly practical (P) hours?,PC209 (Lab on Software tools and Techniques) with 3 practical hours per week,25,Not found in the provided document.,"27, 73, 121, 152",19.64,0,0
+12,easy,What is the course code for Discrete Mathematics?,PC201,17,The course code for Discrete Mathematics is PC201. [Page 80],"80, 80, 81, 81",26.87,1,0
+13,unanswerable,What is the minimum attendance percentage required to avoid an FR grade?,Not found,,Not found in the provided document.,"21, 72, 67, 5",13.10,1,0
+14,hard,"Who are the two members of the Committee for Model Curriculum, and which institutes do they direct?","Prof. Rajat Moona (Director, IIT Bhilai) and Prof. Uday B. Desai (Director, IIT Hyderabad)",8,"The two members of the Committee for Model Curriculum are Prof. Rajat Moona, who directs IIT Bhilai, and Prof. Uday B. Desai, who directs IIT Hyderabad. [Page 9] [Page 7]","9, 7, 7, 3",18.72,1,0
+15,easy,What grade is assigned for marks in the range of 91-100?,AA/A+,21,[Page 21] A grade of AA/A+ is assigned for marks in the range of 91-100. [Page 21],"21, 16, 72, 95",21.00,1,0
+16,hard,What is the course code and L-T-P credit breakdown for 'Introduction to IoT and Embedded Computing'?,"PC303, 4.5 credits (L: 3, T: 0, P: 3)",104,"[Page 105]
+The course code for 'Introduction to IoT and Embedded Computing' is PC303, with a credit breakdown of L-T-P: 3-0-3. [Page 105]","104, 105, 25, 26",31.39,0.5,0
+17,unanswerable,What is the average placement package for graduates of this programme?,Not found,,Not found in the provided document.,"147, 5, 5, 153",13.65,1,0
+18,easy,What is the weightage of internal assessment for practical courses?,60%,21,The weightage of internal assessment for practical courses is 60%. [Page 21],"21, 72, 71, 15",18.40,1,0
+19,hard,How many laboratory experiments are listed in the Chemistry-I (BS102) syllabus for students to choose 10-12 from?,17,54,Not found in the provided document.,"53, 55, 17, 25",29.26,0,0
+20,easy,Which semester is 'Machine Learning' (PC208) offered in?,Semester IV,18,Not found in the provided document.,"95, 95, 141, 92",26.31,0,0
+21,hard,What is the recommended ratio of UHV Faculty (Mentors) to newly admitted students?,1:20 (1 faculty per 20 newly admitted students),153,Not found in the provided document.,"152, 72, 151, 154",23.63,0,0
+22,hard,What is the L-T-P and credit value of PC204?,"L-T-P 3-0-2, 4 credits",18,"[Page 93]
+The L-T-P and credit value of PC204 is 3-0-2, with 4 credits.","93, 114, 85, 95",23.27,1,0
+23,unanswerable,Who is the Vice-Chancellor of the university adopting this curriculum?,Not found,,Not found in the provided document.,"7, 1, 147, 3",13.41,1,0
+24,hard,"Which courses in Semester VI have a practical (P) component, and how many weekly practical hours does each have?","PC304 (Operating Systems) and PC306 (Computer Networks), each with 2 practical hours per week",27,"[Page 27]
+26 SEMESTER VI S.No. Course Code Course Title Weekly Hours L T P C 1 PC302 Data and Internet Security 3 3 0 0 3 2 PC304 Operating Systems 5 3 0 2 4 3 PC306 Computer Networks 5 3 0 2 4 4 PC302 Data and Internet Security has a practical component with 3 weekly practical hours. PC304 Operating Systems has a practical component with 2 weekly practical hours. PC306 Computer Networks has a practical component with 2 weekly practical hours. [Page N]","27, 111, 71, 150",27.44,0.5,1
+25,easy,How many hours of practical (P) per week equal 1 credit?,2 hours per week,15,[Page 15] 1 Hr. Practical (P) per week equals 0.5 credit.,"15, 27, 72, 25",25.63,0.5,0

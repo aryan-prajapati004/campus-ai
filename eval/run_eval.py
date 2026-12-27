@@ -54,10 +54,13 @@ def to_mib(num_bytes: int) -> float:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate rag.py on eval/questions.json.")
     parser.add_argument("--vector-only", action="store_true", help="Run vector-only baseline and write results_vector.csv.")
+    parser.add_argument("--model", default=rag.DEFAULT_MODEL, help=f"Ollama chat model (default: {rag.DEFAULT_MODEL}).")
+    parser.add_argument("--top-k", type=int, default=rag.TOP_K, help=f"Passages to retrieve (default: {rag.TOP_K}).")
+    parser.add_argument("--output", type=Path, help="Optional output CSV path.")
     args = parser.parse_args()
 
     hybrid = not args.vector_only
-    results_path = HYBRID_RESULTS_PATH if hybrid else VECTOR_RESULTS_PATH
+    results_path = args.output or (HYBRID_RESULTS_PATH if hybrid else VECTOR_RESULTS_PATH)
 
     if not QUESTIONS_PATH.exists():
         print(f"Error: Questions file not found at {QUESTIONS_PATH}.", file=sys.stderr)
@@ -70,13 +73,13 @@ def main() -> None:
 
     try:
         # Warm up both embedding and chat models before timing any question.
-        rag.ask(questions[0]["question"], hybrid=hybrid)
+        rag.ask(questions[0]["question"], model=args.model, hybrid=hybrid, top_k=args.top_k)
         peaks = sample_peak_memory((0, 0, 0))
 
         rows = []
         times = []
         for q in questions:
-            result = rag.ask(q["question"], hybrid=hybrid)
+            result = rag.ask(q["question"], model=args.model, hybrid=hybrid, top_k=args.top_k)
             peaks = sample_peak_memory(peaks)
             times.append(result["response_time"])
             pages = ", ".join(str(p["page"]) for p in result["passages"])
