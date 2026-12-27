@@ -1,25 +1,26 @@
-# Campus AI — Project Note
+# Campus Proof — Project Note
 
-## Tools Used & Where
-- **Gemini:** Research (background lookup on models, PDF structure, and public university data).
-- **Claude:** Critically analyzing my own problem-solving approach, ideation, and refining task framing.
-- **Antigravity (Gemini Helium):** Code assistance and implementation across `ingest.py`, `rag.py` (vector + BM25/RRF), `eval/run_eval.py`, `app.py`, `README.md`, `eval/summary.md`, `university/universities.csv`, and debugging Ollama IPv6/DNS stalls.
-- **Local runtime stack (100% offline inference):** Python with `uv`, Ollama (`nomic-embed-text` + `qwen-local` / Qwen3 1.7B Q4_K_M on CPU), `pypdf`, NumPy, `rank-bm25`, and Streamlit. No cloud APIs, LangChain, or FAISS.
+## Tools Used
+- **Gemini:** Research on models, PDF structure, and public university data.
+- **Claude:** Problem framing, ideation, and writing `app.py`.
+- **Antigravity (Gemini Helium):** Code help on `ingest.py`, `rag.py`, `eval/run_eval.py`, `app.py` polish, `README.md`, `eval/summary.md`, `university/universities.csv`, and debugging Ollama IPv6/DNS stalls.
+- **Local runtime stack (offline inference):** Python with `uv`, Ollama (`nomic-embed-text`, `qwen-local` / Qwen3 1.7B Q4_K_M, `phi-local` / Phi-4-mini Q4_K_M on CPU), `pypdf`, `pymupdf`, NumPy, `rank-bm25`, and Streamlit. No cloud APIs, LangChain, or FAISS.
 
 ## Time Spent
-- **Total:** ~6 hours (working continuously for the last 6 hours).
+- ~6 hours on the core pipeline, evaluation, docs, and university list (before the UI integration pass).
 
-
-## What Worked & Key Findings
-- **Local RAG pipeline built end-to-end:** 157-page AICTE AI&DS PDF ingested into 244 chunks (`data/index.json`), queried via vector search and hybrid BM25 + RRF (`k=60`), exposed in both CLI and Streamlit (`app.py`).
-- **Evaluation (`n=25`, Ubuntu i5-1335U, 16 GB RAM, CPU only):**
-  - *Vector only:* `15.5/25 (62.0%)` accuracy, `7/25 (28.0%)` made-up, `10/20 (50.0%)` expected-page hit, `14.36s` avg (`8.72s` on earlier run), `2169.5 MiB` combined peak.
-  - *Hybrid (BM25 + RRF):* `14.5/25 (58.0%)` accuracy, `8/25 (32.0%)` made-up, `12/20 (60.0%)` expected-page hit, `13.52s` avg, `2171.1 MiB` combined peak.
-  - *(Grades in both CSVs were AI-graded on request and flagged for human spot-check in `eval/summary.md`.)*
-- **Main insight:** Hybrid retrieval boosted `hard`-question page recall (`4/10` → `6/10`), but accuracy slightly dipped because the biggest errors came from **flattened PDF tables** (`Q24`), **missing definition chunks** (`Q4`), and **1.7B model reasoning/refusal limits** (`Q6`, `Q23`, `Q25`).
-- **University targeting (`university/universities.csv`):** Scored 25 non-partner private Indian universities using the `Need 40 + Ability to buy 30 + Readiness 30` rubric (calibrated toward NAAC A+/A++ campuses), excluding all 8 Coding Pro partners and flagging undisclosed/unverified fields as `NA = 0` with `data_completeness`.
+## Findings
+- Built local Q&A over the 157-page AICTE AI&DS curriculum (244 chunks in `data/index.json`) with CLI and Streamlit UI (`app.py`).
+- Evaluation on 25 questions (Ubuntu, Intel i5-1335U, 16 GB RAM, CPU only):
+  - `qwen-local` vector (`top_k=4`): `15.5/25 (62.0%)` accuracy, `7/25 (28.0%)` made-up, `10/20 (50.0%)` page hit, `14.36s` avg (`8.72s` in earlier run), `2169.5 MiB` combined peak.
+  - `qwen-local` hybrid (`top_k=4`): `14.5/25 (58.0%)` accuracy, `8/25 (32.0%)` made-up, `12/20 (60.0%)` page hit, `13.52s` avg, `2171.1 MiB` combined peak.
+  - `phi-local` vector (`top_k=4`): `15.5/25 (62.0%)` accuracy, `2/25 (8.0%)` made-up, `10/20 (50.0%)` page hit, `20.32s` avg, `3406.5 MiB` combined peak.
+  - `phi-local` hybrid (`top_k=4`): `14.5/25 (58.0%)` accuracy, `1/25 (4.0%)` made-up, `12/20 (60.0%)` page hit, `17.92s` avg, `3409.8 MiB` combined peak.
+  - All `score` and `made_up` values in the CSVs are AI-graded and still need human spot-checking.
+- Hybrid search raised expected-page recall (`10/20` to `12/20`) on both models, but did not raise accuracy. Main errors came from flattened PDF tables (`Q24`), missing definition chunks (`Q4`), and small-model limits (`Q6`, `Q23`, `Q25`).
+- Scored 25 non-partner private Indian universities in `university/universities.csv` using `Need 40 + Ability to buy 30 + Readiness 30`, with `NA = 0` for undisclosed or unverified fields.
 
 ## Week-One Plan
-1. **Days 1–2 — Fix table extraction & hybrid latency:** Switch multi-column PDF tables to Markdown/header-preserving extraction (addresses `Q24`), keep table headings attached to chunks (addresses `Q4`/`Q5`/`Q11`), and cache `BM25Okapi` at startup instead of rebuilding it per query.
-2. **Day 3 — Audit eval & test refusal/reasoning fixes:** Manually spot-check all 25 rows in both CSVs, tighten the system prompt to verify exact entity/role matches (addresses `Q23`), and benchmark a slightly larger quantized local model (3B–4B) on CPU for numeric-rule questions (`Q6`, `Q25`) to check the accuracy vs. latency trade-off.
-3. **Days 4–5 — Complete & ship university shortlist:** Open and record direct PDF/page URLs for the remaining `NA` cells (`mou_tnp`, `transparency`, NIRF CapEx, and Bennett's UG4 median) across the top 10–15 campuses, verify competitor overlap on a per-campus basis, and hand off a prioritized outreach brief for partnerships.
+1. **Days 1–2:** Switch table pages to header-preserving Markdown extraction (`Q24`), keep table headings with chunks (`Q4`/`Q5`/`Q11`), and cache `BM25Okapi` at startup.
+2. **Day 3:** Manually check all 25 rows in the eval CSVs, remove `" /no_think"` for non-Qwen models, and test tighter role/entity matching (`Q23`).
+3. **Days 4–5:** Verify exact page or PDF URLs for remaining `NA` cells across the top 10–15 universities, confirm competitor overlap per campus, and prepare an outreach brief.
