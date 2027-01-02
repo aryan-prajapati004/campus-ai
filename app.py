@@ -36,6 +36,26 @@ def unmatched(answer, question, passages):
     return sorted(set(NUMBER.findall(clean)) - seen)
 
 
+def confidence_label(not_found, has_valid_citation, missing):
+    if not_found:
+        return "Low", "No supporting passage contained the answer."
+    if has_valid_citation and not missing:
+        return "High", "Cites a retrieved page and all numbers/codes appear in the source text."
+    if has_valid_citation or not missing:
+        return "Medium", "Either lacks a valid [Page N] citation or contains an unverified number/code."
+    return "Low", "No valid [Page N] citation and contains unverified numbers/codes."
+
+
+def format_answer_html(answer):
+    escaped = html.escape(answer, quote=False).replace("$", "\\$")
+    return re.sub(
+        r"\[Page\s+(\d+)\]",
+        r'<span style="color:#1d4ed8;background:#dbeafe;padding:1px 6px;border-radius:4px;font-weight:600;">\g<0></span>',
+        escaped,
+        flags=re.IGNORECASE,
+    )
+
+
 @st.cache_data(show_spinner=False)
 def page_image(number, terms, dpi=110):
     with pymupdf.open(PDF_PATH) as doc:
@@ -92,7 +112,7 @@ if submitted or st.session_state.pop("run", False):
         try:
             with st.spinner("Reading the curriculum..."):
                 result = rag.ask(question.strip(), model=selected_model, hybrid=hybrid)
-            st.session_state.result = (question.strip(), result)
+            st.session_state.result = (question.strip(), result, hybrid)
         except (FileNotFoundError, ValueError, RuntimeError) as exc:
             st.session_state.pop("result", None)
             if selected_model in str(exc) and "not found" in str(exc).lower():
@@ -104,18 +124,27 @@ if submitted or st.session_state.pop("run", False):
                 st.error(str(exc))
 
 if "result" in st.session_state:
-    asked, result = st.session_state.result
+    asked, result, _ = st.session_state.result
     answer, passages = result["answer"], result["passages"]
     not_found = is_refusal(answer)
+    retrieved = list(dict.fromkeys(p["page"] for p in passages))
+    cited = [int(n) for n in re.findall(r"\[Page\s+(\d+)\]", answer, re.IGNORECASE)]
+    has_valid_citation = any(n in retrieved for n in cited)
+    missing = [] if not_found else unmatched(answer, asked, passages)
+    conf, conf_help = confidence_label(not_found, has_valid_citation, missing)
+    conf_note = "Rule-based check (citation + numbers/codes in source), not a model probability. "
 
     if not_found:
         st.subheader("Answer")
         st.caption(asked)
         st.info("**Not found in this document.** Please check another source.")
-        st.caption(f"No proof page shown because this fact was not found. Answered in {result['response_time']:.1f} seconds")
+        m1, m2 = st.columns(2)
+        m1.metric("Response time", f"{result['response_time']:.2f} s")
+        m2.metric("Confidence", conf, help=conf_note + conf_help)
+        st.caption("No proof page shown because the closest text did not contain the answer.")
         with st.expander("Text checked (no match found)"):
             for p in passages:
-                st.markdown(f"**Page {p['page']}**")
+                st.markdown(f"**Page {p['page']}** — Score: `{p['score']:.4f}`")
                 st.text(p["text"])
     else:
         left, right = st.columns([1, 1], gap="large")
@@ -123,23 +152,29 @@ if "result" in st.session_state:
         with left:
             st.subheader("Answer")
             st.caption(asked)
-            st.markdown(html.escape(answer, quote=False).replace("$", "\\$"))
-            missing = unmatched(answer, asked, passages)
+            st.markdown(format_answer_html(answer), unsafe_allow_html=True)
             if missing:
                 st.warning(f"Check these: {', '.join(missing)} not found in the sources.")
-            st.caption(f"Answered in {result['response_time']:.1f} seconds")
+            m1, m2 = st.columns(2)
+            m1.metric("Response time", f"{result['response_time']:.2f} s")
+            m2.metric("Confidence", conf, help=conf_note + conf_help)
             with st.expander("Text the model was given"):
                 for p in passages:
-                    st.markdown(f"**Page {p['page']}**")
+                    st.markdown(f"**Page {p['page']}** — Score: `{p['score']:.4f}`")
                     st.text(p["text"])
 
         with right:
             st.subheader("Proof")
-            retrieved = list(dict.fromkeys(p["page"] for p in passages))
-            cited = [int(n) for n in re.findall(r"\[Page (\d+)\]", answer)]
+            cited_set = set(cited)
             pages = [n for n in dict.fromkeys(cited) if n in retrieved]
             pages += [n for n in retrieved if n not in pages]
-            chosen = st.radio("PDF page", pages, horizontal=True, key=f"page-{asked}-{answer[:20]}")
+            chosen = st.radio(
+                "PDF page",
+                pages,
+                horizontal=True,
+                format_func=lambda n: f"Page {n} (cited)" if n in cited_set else f"Page {n}",
+                key=f"page-{asked}-{answer[:20]}",
+            )
             terms = tuple(sorted(words(asked + " " + answer)))
             st.image(page_image(chosen, terms), width="stretch")
             if st.button("View page larger", width="stretch"):

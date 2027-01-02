@@ -15,11 +15,18 @@ DEFAULT_MODEL = "qwen-local"
 TOP_K = 4
 RRF_K = 60
 NOT_FOUND = "Not found in the provided document."
+CITATION_RE = re.compile(r"\[Page\s+\d+\]", re.IGNORECASE)
+REFUSAL_RE = re.compile(
+    r"\bnot\s+(?:\w+\s+){0,2}(?:mentioned|provided|stated|found)\b",
+    re.IGNORECASE,
+)
 SYSTEM_PROMPT = (
     "Answer the question using only the provided excerpts, in at most 3 sentences. "
     "Include a [Page N] citation after every factual sentence. "
     f'If the answer is not in the excerpts, reply exactly: "{NOT_FOUND}"'
 )
+_INDEX_CACHE: dict[tuple[Path, int], tuple[list[dict], np.ndarray]] = {}
+_BM25_CACHE: dict[tuple[int, int], BM25Okapi] = {}
 
 
 def load_index(path: Path = INDEX_PATH) -> tuple[list[dict], np.ndarray]:
@@ -27,11 +34,24 @@ def load_index(path: Path = INDEX_PATH) -> tuple[list[dict], np.ndarray]:
         raise FileNotFoundError(
             f"Index not found at {path}. Run `uv run python ingest.py` first."
         )
+    key = (path.resolve(), path.stat().st_mtime_ns)
+    if key in _INDEX_CACHE:
+        return _INDEX_CACHE[key]
     records = json.loads(path.read_text(encoding="utf-8"))
     if not records:
         raise ValueError(f"Index at {path} is empty. Run `uv run python ingest.py` again.")
     vectors = np.array([r["vector"] for r in records], dtype=np.float32)
+    _INDEX_CACHE.clear()
+    _BM25_CACHE.clear()
+    _INDEX_CACHE[key] = (records, vectors)
     return records, vectors
+
+
+def get_bm25(records: list[dict]) -> BM25Okapi:
+    key = (id(records), len(records))
+    if key not in _BM25_CACHE:
+        _BM25_CACHE[key] = BM25Okapi([tokenize(r["text"]) for r in records])
+    return _BM25_CACHE[key]
 
 
 def tokenize(text: str) -> list[str]:
@@ -69,7 +89,7 @@ def retrieve(
             for i in top_indices
         ]
 
-    bm25 = BM25Okapi([tokenize(r["text"]) for r in records])
+    bm25 = get_bm25(records)
     bm25_scores = bm25.get_scores(tokenize(question))
     bm25_order = np.argsort(bm25_scores)[::-1]
 
@@ -88,6 +108,19 @@ def retrieve(
     ]
 
 
+def normalize_answer(raw: str) -> str:
+    text = raw.strip()
+    if not text:
+        return NOT_FOUND
+    without_citations = CITATION_RE.sub("", text).strip(" \t\n.,;:-")
+    if not without_citations:
+        return NOT_FOUND
+    first_sentence = re.split(r"(?<=[.!?])\s+|\n", without_citations, maxsplit=1)[0]
+    if REFUSAL_RE.search(first_sentence):
+        return NOT_FOUND
+    return text
+
+
 def ask(
     question: str,
     model: str = DEFAULT_MODEL,
@@ -100,14 +133,16 @@ def ask(
     passages = retrieve(question, records, vectors, top_k=top_k, hybrid=hybrid)
     context = "\n\n".join(f"[Page {p['page']}]\n{p['text']}" for p in passages)
 
+    is_qwen = "qwen" in model.lower()
+    user_content = f"Context:\n{context}\n\nQuestion: {question}" + (" /no_think" if is_qwen else "")
     try:
         res = ollama.chat(
             model=model,
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question} /no_think"},
+                {"role": "user", "content": user_content},
             ],
-            think=False if "qwen" in model.lower() else None,
+            think=False if is_qwen else None,
             options={"temperature": 0, "num_ctx": 4096},
         )
     except ConnectionError as exc:
@@ -123,8 +158,10 @@ def ask(
     content = res["message"]["content"]
     if "</think>" in content:
         content = content.rsplit("</think>", 1)[1]
+    raw_answer = content.strip()
     return {
-        "answer": content.strip(),
+        "answer": normalize_answer(raw_answer),
+        "raw_answer": raw_answer,
         "passages": passages,
         "response_time": elapsed,
     }

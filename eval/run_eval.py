@@ -1,11 +1,12 @@
 import argparse
 import csv
 import json
-import resource
+import re
 import sys
 from pathlib import Path
 
 import ollama
+import psutil
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -21,17 +22,19 @@ FIELDNAMES = [
     "question",
     "expected_answer",
     "expected_page",
+    "raw_answer",
     "model_answer",
     "retrieved_pages",
+    "cited_pages",
+    "page_hit",
     "response_time",
     "score",
     "made_up",
 ]
 
 
-def python_peak_bytes() -> int:
-    # On Linux, ru_maxrss is reported in KiB.
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+def python_rss_bytes() -> int:
+    return psutil.Process().memory_info().rss
 
 
 def ollama_memory_bytes() -> int:
@@ -40,15 +43,27 @@ def ollama_memory_bytes() -> int:
 
 
 def sample_peak_memory(current: tuple[int, int, int]) -> tuple[int, int, int]:
-    py_peak = max(current[0], python_peak_bytes())
+    py_bytes = python_rss_bytes()
     ol_bytes = ollama_memory_bytes()
+    py_peak = max(current[0], py_bytes)
     ol_peak = max(current[1], ol_bytes)
-    total_peak = max(current[2], py_peak + ol_bytes)
+    total_peak = max(current[2], py_bytes + ol_bytes)
     return py_peak, ol_peak, total_peak
+
+
+def extract_cited_pages(answer: str) -> str:
+    nums = sorted({int(n) for n in re.findall(r"\[Page\s+(\d+)\]", answer, re.IGNORECASE)})
+    return ", ".join(str(n) for n in nums)
 
 
 def to_mib(num_bytes: int) -> float:
     return num_bytes / (1024 * 1024)
+
+
+def expected_pages_for(q: dict) -> list[int]:
+    if q.get("accepted_pages"):
+        return [int(p) for p in q["accepted_pages"]]
+    return [] if q.get("page") is None else [int(q["page"])]
 
 
 def main() -> None:
@@ -78,12 +93,24 @@ def main() -> None:
 
         rows = []
         times = []
+        page_hits = 0
+        answerable = 0
         for q in questions:
             result = rag.ask(q["question"], model=args.model, hybrid=hybrid, top_k=args.top_k)
             peaks = sample_peak_memory(peaks)
             times.append(result["response_time"])
-            pages = ", ".join(str(p["page"]) for p in result["passages"])
+            retrieved = [p["page"] for p in result["passages"]]
+            pages = ", ".join(str(p) for p in retrieved)
             expected_page = q.get("page")
+            accepted = expected_pages_for(q)
+            if accepted:
+                answerable += 1
+                hit = any(p in accepted for p in retrieved)
+                if hit:
+                    page_hits += 1
+                page_hit_str = "1" if hit else "0"
+            else:
+                page_hit_str = ""
             rows.append(
                 {
                     "id": q.get("id", ""),
@@ -91,8 +118,11 @@ def main() -> None:
                     "question": q["question"],
                     "expected_answer": q.get("answer", ""),
                     "expected_page": "" if expected_page is None else expected_page,
+                    "raw_answer": result.get("raw_answer", result["answer"]),
                     "model_answer": result["answer"],
                     "retrieved_pages": pages,
+                    "cited_pages": extract_cited_pages(result["answer"]),
+                    "page_hit": page_hit_str,
                     "response_time": f"{result['response_time']:.2f}",
                     "score": "",
                     "made_up": "",
@@ -112,9 +142,10 @@ def main() -> None:
     py_peak, ol_peak, total_peak = peaks
     print(f"Wrote {len(rows)} rows to {results_path}")
     print(f"Average response time: {avg_time:.2f}s")
-    print(f"Peak memory (Python RSS): {to_mib(py_peak):.1f} MiB")
-    print(f"Peak memory (Ollama ps):  {to_mib(ol_peak):.1f} MiB")
-    print(f"Peak memory (combined):   {to_mib(total_peak):.1f} MiB")
+    print(f"Page hits (accepted_pages): {page_hits} / {answerable}")
+    print(f"Peak memory (Python RSS, sampled): {to_mib(py_peak):.1f} MiB")
+    print(f"Peak memory (Ollama ps, sampled):  {to_mib(ol_peak):.1f} MiB")
+    print(f"Peak memory (combined, sampled):   {to_mib(total_peak):.1f} MiB")
 
 
 if __name__ == "__main__":

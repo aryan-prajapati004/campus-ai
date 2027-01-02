@@ -1,5 +1,6 @@
 import json
 import re
+import sys
 from pathlib import Path
 
 import ollama
@@ -25,7 +26,17 @@ def main() -> None:
             if not piece:
                 continue
             chunk_text = " ".join(piece)
-            res = ollama.embed(model=MODEL, input=f"search_document: {chunk_text}")
+            try:
+                res = ollama.embed(model=MODEL, input=f"search_document: {chunk_text}")
+            except ConnectionError:
+                print(
+                    "Error: Cannot reach Ollama. Make sure Ollama is installed and running (`ollama serve`).",
+                    file=sys.stderr,
+                )
+                raise SystemExit(1)
+            except ollama.ResponseError as exc:
+                print(f"Error: Ollama embedding error for model '{MODEL}': {exc.error}", file=sys.stderr)
+                raise SystemExit(1)
             records.append({"page": page_num, "text": chunk_text, "vector": res["embeddings"][0]})
             if start + CHUNK_WORDS >= len(words):
                 break
